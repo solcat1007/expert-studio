@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expert Studio — 专家系统可视化工作台</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c2333;--border:#30363d;
+  --text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--accent2:#a371f7;
+  --green:#3fb950;--yellow:#d29922;--red:#f85149;--cyan:#39c5cf;
+  --shadow:0 8px 24px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;font-size:14px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#3a4149;border-radius:5px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* 顶部栏 */
+header{height:52px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:14px;z-index:20;position:relative}
+.logo{font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.logo .spark{font-size:14px;opacity:.7}
+.breadcrumb{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px;min-width:0}
+.breadcrumb b{color:var(--text);font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 13px;border-radius:7px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);background:#21262d}
+.btn.primary{background:var(--accent);color:#06121f;border-color:var(--accent);font-weight:700}
+.btn.primary:hover{background:#79b8ff}
+.btn.purple{background:var(--accent2);border-color:var(--accent2);color:#1a0b2e;font-weight:700}
+.btn.ghost{background:transparent}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* 主布局 */
+.app{display:flex;height:calc(100vh - 52px)}
+/* 左侧边栏 */
+.sidebar{width:230px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.side-section{padding:12px}
+.side-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center}
+.kb-list{display:flex;flex-direction:column;gap:4px;max-height:32vh;overflow-y:auto}
+.kb-item{padding:9px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:8px;border:1px solid transparent;transition:.15s}
+.kb-item:hover{background:var(--panel2)}
+.kb-item.active{background:rgba(88,166,255,.12);border-color:var(--accent)}
+.kb-item .icon{font-size:16px}
+.kb-item .meta{flex:1;min-width:0}
+.kb-item .nm{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-item .sub{font-size:11px;color:var(--muted)}
+.kb-item .del{opacity:0;color:var(--red);font-size:14px}
+.kb-item:hover .del{opacity:1}
+.nav{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.nav-item{padding:9px 11px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--muted);transition:.15s;font-size:13px}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{background:var(--panel2);color:var(--accent);font-weight:600;border-left:3px solid var(--accent)}
+.nav-item .ic{width:18px;text-align:center}
+.sidebar-foot{margin-top:auto;padding:12px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.7}
+.sidebar-foot .stat{display:flex;justify-content:space-between}
+.sidebar-foot b{color:var(--cyan)}
+
+/* 工作区 */
+.workspace{flex:1;display:flex;flex-direction:column;min-width:0}
+.tabs{height:40px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:stretch;padding:0 12px;gap:2px;flex-shrink:0}
+.tab{padding:0 16px;display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-size:13px;transition:.15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab .badge{background:var(--panel2);padding:1px 7px;border-radius:10px;font-size:11px}
+.view{flex:1;overflow:auto;display:none}
+.view.active{display:flex}
+
+/* 规则编辑器 */
+.editor-wrap{flex:1;display:flex;min-height:0}
+.rule-list{width:320px;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;background:var(--panel)}
+.rule-list-head{padding:12px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);z-index:2}
+.search{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 11px;color:var(--text);font-size:13px;outline:none}
+.search:focus{border-color:var(--accent)}
+.rule-card{padding:11px 13px;border-bottom:1px solid var(--border);cursor:pointer;transition:.15s;position:relative}
+.rule-card:hover{background:var(--panel2)}
+.rule-card.active{background:rgba(163,113,247,.1);border-left:3px solid var(--accent2)}
+.rule-card .rc-top{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.rule-id{font-family:ui-monospace,monospace;font-size:11px;color:var(--accent2);background:rgba(163,113,247,.12);padding:1px 6px;border-radius:4px}
+.rule-name{font-weight:600;font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-pill{font-size:10px;padding:1px 6px;border-radius:9px;background:rgba(63,185,80,.15);color:var(--green);font-weight:700}
+.rule-card .rc-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rule-card .rc-rule{font-family:ui-monospace,monospace;font-size:10.5px;color:#79c0ff;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.rule-form{flex:1;padding:22px 26px;overflow-y:auto}
+.form-section{margin-bottom:22px}
+.form-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+.form-label .num{background:var(--accent);color:#06121f;width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.field-row{display:flex;gap:10px;margin-bottom:9px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 10px;font-size:13px;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input::placeholder{color:#5a626c}
+.inp-id{width:130px;font-family:ui-monospace,monospace}
+.inp-name{flex:1;min-width:180px}
+.inp-cf{width:80px}
+.inp-pri{width:70px}
+.cond-item,.act-item{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;margin-bottom:8px;flex-wrap:wrap}
+.cond-item .op-badge{color:var(--yellow);font-family:ui-monospace,monospace;font-size:12px;font-weight:700;min-width:26px;text-align:center}
+.cond-item .kw{color:var(--cyan);font-family:ui-monospace,monospace;font-size:12px}
+.act-item .kw{color:var(--green);font-family:ui-monospace,monospace;font-size:12px}
+.act-item select{width:120px}
+.mini-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:4px}
+.mini-btn:hover{color:var(--red);background:rgba(248,81,73,.1)}
+.add-btn{border:1px dashed var(--border);background:transparent;color:var(--muted);padding:8px;border-radius:7px;cursor:pointer;width:100%;font-size:12px;transition:.15s}
+.add-btn:hover{border-color:var(--accent);color:var(--accent)}
+textarea{width:100%;min-height:60px;resize:vertical}
+.form-actions{display:flex;gap:10px;position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 20%);padding-top:14px}
+
+/* 推理沙盒 */
+.sandbox{flex:1;display:flex;min-height:0}
+.fact-panel{width:340px;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;background:var(--panel)}
+.fact-head{padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);z-index:2}
+.fact-head h3{font-size:14px;margin-bottom:4px}
+.fact-head p{font-size:11px;color:var(--muted)}
+.fact-group{padding:12px 16px;border-bottom:1px solid var(--border)}
+.fact-group-title{font-size:11px;color:var(--accent2);font-weight:700;text-transform:uppercase;margin-bottom:9px;letter-spacing:.05em}
+.fact-row{display:flex;align-items:center;gap:9px;padding:6px 0;cursor:pointer;font-size:13px}
+.fact-row input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.fact-row .val{margin-left:auto;color:var(--muted);font-size:11px}
+.sandbox-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.sandbox-toolbar{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center;background:var(--panel)}
+.strategy-sel{width:auto}
+.result-area{flex:1;overflow-y:auto;padding:20px 24px}
+.empty-state{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:14px;text-align:center}
+.empty-state .big{font-size:54px;opacity:.25}
+.empty-state h2{font-size:18px;color:var(--text);font-weight:600}
+.empty-state p{max-width:380px;line-height:1.7;font-size:13px}
+.result-card{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.result-card h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.conclusion-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 12px;background:var(--panel2);border-radius:8px;border-left:3px solid var(--accent)}
+.conclusion-row .cname{font-weight:700;font-size:15px;flex:1}
+.conf-bar{width:130px;height:7px;background:#21262d;border-radius:4px;overflow:hidden;flex-shrink:0}
+.conf-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));border-radius:4px;transition:width .6s}
+.conf-num{font-family:ui-monospace,monospace;font-weight:700;color:var(--green);min-width:44px;text-align:right}
+.advice-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px;line-height:1.6;align-items:flex-start}
+.advice-item:last-child{border:none}
+.advice-item .bullet{color:var(--accent2);font-weight:700}
+.trace-step{display:flex;gap:11px;padding:7px 0;font-size:12.5px;align-items:flex-start;border-bottom:1px solid rgba(48,54,61,.5)}
+.trace-step .st-num{font-family:ui-monospace,monospace;color:var(--muted);min-width:26px;text-align:right}
+.trace-step .st-kind{padding:1px 7px;border-radius:4px;font-size:10px;font-weight:700;min-width:52px;text-align:center}
+.k-fire{background:rgba(163,113,247,.15);color:var(--accent2)}
+.k-assert{background:rgba(63,185,80,.15);color:var(--green)}
+.k-merge{background:rgba(57,197,207,.15);color:var(--cyan)}
+.k-stop{background:rgba(139,148,158,.15);color:var(--muted)}
+.k-start{background:rgba(88,166,255,.15);color:var(--accent)}
+.k-goal{background:rgba(210,153,34,.15);color:var(--yellow)}
+.k-override{background:rgba(248,81,73,.15);color:var(--red)}
+.trace-step .st-msg{flex:1;line-height:1.55;color:#c9d1d9}
+
+/* JSON 视图 */
+.json-view{flex:1;overflow:auto;padding:20px 24px}
+.json-toolbar{display:flex;gap:9px;margin-bottom:14px;flex-wrap:wrap}
+textarea.json-area{width:100%;min-height:calc(100vh - 210px);font-family:ui-monospace,monospace;font-size:12px;line-height:1.6;background:#010409}
+
+/* 帮助 */
+.help-view{flex:1;overflow-y:auto;padding:28px 36px;max-width:900px}
+.help-view h1{font-size:26px;margin-bottom:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.help-view h2{font-size:17px;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.help-view p,.help-view li{line-height:1.85;color:#c9d1d9;font-size:13.5px;margin-bottom:7px}
+.help-view ul,.help-view ol{padding-left:22px}
+.help-view code{background:var(--panel2);padding:2px 7px;border-radius:4px;font-family:ui-monospace,monospace;color:var(--cyan);font-size:12.5px}
+.help-view .tip{background:rgba(88,166,255,.08);border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 7px 7px 0;margin:14px 0}
+
+/* toast / modal */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:9px;box-shadow:var(--shadow);z-index:100;transform:translateY(80px);opacity:0;transition:.3s;font-size:13px;max-width:360px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border-color:var(--green)}
+.toast.err{border-color:var(--red)}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:90;display:none;align-items:center;justify-content:center}
+.modal-mask.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:26px;width:min(520px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h2{margin-bottom:14px;font-size:18px}
+.modal .field{margin-bottom:13px}
+.modal .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.modal .field input,.modal .field textarea{width:100%}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:18px}
+
+/* 开发者彩蛋面板 */
+.dev-panel{position:fixed;top:60px;right:16px;width:300px;background:rgba(13,17,23,.96);border:1px solid var(--accent2);border-radius:10px;padding:16px;z-index:80;box-shadow:0 10px 40px rgba(163,113,247,.3);display:none}
+.dev-panel.show{display:block;animation:slidein .3s}
+@keyframes slidein{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.dev-panel h3{color:var(--accent2);font-size:14px;margin-bottom:10px}
+.dev-panel p{font-size:12px;color:var(--muted);line-height:1.7}
+.badge-egg{display:inline-block;background:linear-gradient(90deg,var(--accent2),var(--accent));color:#fff;padding:2px 9px;border-radius:9px;font-size:10px;font-weight:700;margin-left:8px}
+
+@media(max-width:900px){
+  .sidebar{width:64px}
+  .sidebar .hide-sm{display:none}
+  .kb-list,.nav-item span,.side-title,.sidebar-foot{display:none}
+  .nav-item{justify-content:center;padding:11px}
+  .rule-list{width:100%;max-height:38vh}
+  .editor-wrap{flex-direction:column}
+  .fact-panel{width:100%;max-height:32vh}
+  .sandbox{flex-direction:column}
+  .breadcrumb{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🧠 Expert Studio <span class="spark">v2.1</span></div>
+  <div class="breadcrumb">工作区 / <b id="crumbKB">未选择知识库</b></div>
+  <div class="spacer"></div>
+  <button class="btn sm" onclick="App.newKB()">➕ 新建知识库</button>
+  <button class="btn sm" onclick="App.showView('json')">{ } JSON</button>
+  <button class="btn sm ghost" onclick="App.showView('help')">❓ 帮助</button>
+  <button class="btn primary sm" onclick="App.exportKB()">⬇ 导出</button>
+</header>
+
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="side-section">
+      <div class="side-title"><span>知识库</span><span class="hide-sm" id="kbCount">0</span></div>
+      <div class="kb-list" id="kbList"></div>
+    </div>
+    <div class="side-section">
+      <div class="side-title hide-sm">工作台</div>
+      <div class="nav">
+        <div class="nav-item active" data-view="rules" onclick="App.showView('rules')"><span class="ic">⚙️</span><span class="hide-sm">规则编辑器</span></div>
+        <div class="nav-item" data-view="sandbox" onclick="App.showView('sandbox')"><span class="ic">🧪</span><span class="hide-sm">推理沙盒</span></div>
+        <div class="nav-item" data-view="json" onclick="App.showView('json')"><span class="ic">{ }</span><span class="hide-sm">JSON 数据</span></div>
+        <div class="nav-item" onclick="App.loadDemo()"><span class="ic">✨</span><span class="hide-sm">加载示例库</span></div>
+      </div>
+    </div>
+    <div class="sidebar-foot hide-sm">
+      <div class="stat"><span>规则总数</span><b id="statRules">0</b></div>
+      <div class="stat"><span>引擎版本</span><b>v2.1</b></div>
+      <div class="stat"><span>推理策略</span><b>MYCIN CF</b></div>
+      <div style="margin-top:8px;opacity:.7">SOLCAT Expert Systems Lab<br>推理，是一件很酷的事。</div>
+    </div>
+  </aside>
+
+  <!-- 工作区 -->
+  <main class="workspace">
+    <div class="tabs">
+      <div class="tab active" data-view="rules" onclick="App.showView('rules')">⚙️ 规则编辑器</div>
+      <div class="tab" data-view="sandbox" onclick="App.showView('sandbox')">🧪 推理沙盒 <span class="badge" id="sandboxBadge">—</span></div>
+      <div class="tab" data-view="json" onclick="App.showView('json')">{ } JSON</div>
+    </div>
+
+    <!-- 规则编辑视图 -->
+    <div class="view active" id="view-rules">
+      <div class="editor-wrap">
+        <div class="rule-list">
+          <div class="rule-list-head">
+            <input class="search" id="ruleSearch" placeholder="🔍 搜索规则 ID / 名称 / 描述…" oninput="App.renderRuleList()">
+          </div>
+          <div id="ruleItems"></div>
+        </div>
+        <div class="rule-form" id="ruleForm">
+          <div class="empty-state" style="height:auto;padding-top:60px">
+            <div class="big">⚙️</div>
+            <h2>选择或新建一条规则</h2>
+            <p>左侧选择一个规则进行编辑，或点击顶部「新建知识库」开始创建你的专家系统。</p>
+            <button class="btn primary" onclick="App.addRule()">➕ 新建规则</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 推理沙盒视图 -->
+    <div class="view" id="view-sandbox">
+      <div class="sandbox">
+        <div class="fact-panel">
+          <div class="fact-head">
+            <h3>🔍 观察事实</h3>
+            <p>勾选已知事实，系统将用规则引擎推理结论</p>
+          </div>
+          <div id="factGroups"></div>
+        </div>
+        <div class="sandbox-main">
+          <div class="sandbox-toolbar">
+            <button class="btn primary" onclick="App.runInference()">▶ 开始推理</button>
+            <button class="btn sm" onclick="App.clearFacts()">清除选择</button>
+            <select class="strategy-sel" id="strategySel" title="冲突消解策略">
+              <option value="priority">优先级策略</option>
+              <option value="specificity">特异度策略</option>
+              <option value="recency">新鲜度策略</option>
+              <option value="random">随机策略</option>
+            </select>
+            <div class="spacer"></div>
+            <span style="font-size:12px;color:var(--muted)" id="factCount">已选 0 项</span>
+          </div>
+          <div class="result-area" id="resultArea">
+            <div class="empty-state">
+              <div class="big">🧪</div>
+              <h2>推理沙盒就绪</h2>
+              <p>在左侧勾选观察到的事实，点击「开始推理」，这里将展示带置信度的结论、处置建议，以及完整的推理轨迹——每一步规则触发都清晰可见。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JSON 视图 -->
+    <div class="view" id="view-json">
+      <div class="json-view">
+        <div class="json-toolbar">
+          <button class="btn sm" onclick="App.syncJsonFromKB()">↻ 从知识库刷新</button>
+          <button class="btn primary sm" onclick="App.importJson()">⬆ 导入 JSON</button>
+          <button class="btn sm" onclick="App.copyJson()">📋 复制</button>
+          <span style="font-size:12px;color:var(--muted);align-self:center">可直接编辑后点「导入 JSON」应用到知识库</span>
+        </div>
+        <textarea class="json-area" id="jsonArea" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <!-- 帮助视图 -->
+    <div class="view" id="view-help">
+      <div class="help-view">
+        <h1>🧠 Expert Studio 使用指南</h1>
+        <p>这是一个<b>可视化专家系统工作台</b>——你可以在这里从零创建一个基于产生式规则的专家系统，实时运行推理，并观察每一步推导过程。所有推理由内置的 <code>ExpertEngine v2.1</code> 内核驱动（正向链 + MYCIN 置信度 + 冲突消解 + 解释追踪）。</p>
+
+        <h2>🚀 快速开始</h2>
+        <ol>
+          <li>点击顶部 <b>➕ 新建知识库</b>，填写名称和描述。</li>
+          <li>在「规则编辑器」里 <b>新建规则</b>：定义 IF 条件（事实 + 操作符 + 值）和 THEN 结论/建议。</li>
+          <li>切换到「推理沙盒」，勾选已知事实，点击 <b>▶ 开始推理</b>。</li>
+          <li>观察结论置信度、建议列表和推理轨迹时间线。</li>
+          <li>用顶部 <b>⬇ 导出</b> 保存知识库 JSON，或到「JSON」视图直接导入。</li>
+        </ol>
+
+        <h2>⚙️ 规则语法</h2>
+        <p>一条规则形如 <code>IF 条件1 AND 条件2 THEN 结论 (CF=0.9)</code>：</p>
+        <ul>
+          <li><b>条件</b>：事实键 + 操作符 + 目标值。操作符支持 <code>==</code> <code>!=</code> <code>&gt;</code> <code>&gt;=</code> <code>&lt;</code> <code>&lt;=</code> <code>in</code> <code>contains</code> <code>match</code>。</li>
+          <li><b>结论</b>：断言一个事实（assert），或给出建议（recommend）。</li>
+          <li><b>置信度 CF</b>：0~1 之间，表示规则强度。多条证据支持同一结论时按 MYCIN 公式组合。</li>
+          <li><b>优先级</b>：数值越高越先触发，用于冲突消解。</li>
+        </ul>
+
+        <h2>🧪 推理策略</h2>
+        <ul>
+          <li><b>优先级策略</b>：按规则 priority 排序触发（默认）。</li>
+          <li><b>特异度策略</b>：条件越多的规则越优先。</li>
+          <li><b>新鲜度策略</b>：基于最新事实触发。</li>
+          <li><b>随机策略</b>：随机选择，适合抽奖等场景。</li>
+        </ul>
+
+        <div class="tip">💡 <b>专家系统的本质</b>：把人类专家的知识编码成规则，用推理机模拟专家的决策过程。它区别于普通问卷的核心是——<b>可解释</b>：每一步结论都能追溯到具体规则和数据。</div>
+
+        <h2>🥚 彩蛋</h2>
+        <p>灵感和秘密藏在细节里。试试经典的上上下下左右左右 BA，或在控制台里寻找署名。</p>
+        <p style="margin-top:26px;color:var(--muted);font-size:12px">SOLCAT Expert Systems Lab · Expert Studio v2.1 · 让推理可视化</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="dev-panel" id="devPanel">
+  <h3>🔓 开发者模式 <span class="badge-egg">EASTER EGG</span></h3>
+  <p>恭喜解锁隐藏面板！<br>你发现和 SOLCAT 一样的好奇心了。<br><br>エンジニアの魂は永遠に — 工程师之魂永存。<br><br><code style="color:var(--cyan)">SOLCAT-ES-2K26</code></p>
+</div>
+
+<script src="engine.js"></script>
+<script>
+/* ==================== 应用主逻辑 ==================== */
+const EE = window.ExpertEngine;
+const App = {
+  kbs: [],            // 所有知识库 [{id,name,desc,rules:[]}]
+  currentId: null,
+  editingRuleId: null,
+  facts: new Set(),
+  lastWM: null,
+  lastEngine: null,
+
+  init() {
+    this.load();
+    if (!this.kbs.length) { this.createDemoKB(false); }
+    this.currentId = this.kbs[0].id;
+    this.renderKBList();
+    this.showView('rules');
+    this.installEggs();
+    console.log('%c🧠 Expert Studio v2.1 — SOLCAT Expert Systems Lab','color:#a371f7;font-size:16px;font-weight:bold');
+    console.log('%c推理，是一件很酷的事。','color:#58a6ff;font-size:12px');
+  },
+  cur() { return this.kbs.find(k => k.id === this.currentId); },
+  uid() { return 'kb_' + Date.now() + '_' + Math.random().toString(36).slice(2,6); },
+
+  // 持久化
+  save() { try { localStorage.setItem('expert-studio-kbs', JSON.stringify(this.kbs)); } catch(e){} },
+  load() { try { this.kbs = JSON.parse(localStorage.getItem('expert-studio-kbs')) || []; } catch(e){ this.kbs = []; } },
+
+  toast(msg, type='') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast show ' + type;
+    clearTimeout(this._tt); this._tt = setTimeout(() => t.className = 'toast', 2600);
+  },
+  modal(html) { document.getElementById('modal').innerHTML = html; document.getElementById('modalMask').classList.add('show'); },
+  closeModal() { document.getElementById('modalMask').classList.remove('show'); },
+  prompt(title, fields, onOk) {
+    const body = fields.map(f => `<div class="field"><label>${f.label}</label>${f.type==='textarea'
+      ? `<textarea id="mf_${f.key}" rows="3" placeholder="${f.ph||''}">${f.val||''}</textarea>`
+      : `<input id="mf_${f.key}" value="${f.val||''}" placeholder="${f.ph||''}">`}</div>`).join('');
+    this.modal(`<h2>${title}</h2>${body}<div class="modal-actions"><button class="btn" onclick="App.closeModal()">取消</button><button class="btn primary" onclick="App._promptOk()">确定</button></div>`);
+    this._promptCb = () => { const o = {}; fields.forEach(f => o[f.key] = document.getElementById('mf_'+f.key).value); onOk(o); };
+  },
+  _promptOk() { this.closeModal(); this._promptCb && this._promptCb(); },
+
+  // 知识库管理
+  newKB() {
+    this.prompt('新建知识库', [
+      {key:'name',label:'名称',ph:'例如：我的故障诊断系统'},
+      {key:'desc',label:'描述',type:'textarea',ph:'这个专家系统是做什么的？'}
+    ], o => {
+      if (!o.name.trim()) return this.toast('名称不能为空','err');
+      const kb = {id:this.uid(), name:o.name.trim(), desc:o.desc.trim(), rules:[]};
+      this.kbs.push(kb); this.currentId = kb.id; this.save();
+      this.renderKBList(); this.showView('rules');
+      this.toast('知识库已创建，开始添加规则吧','ok');
+    });
+  },
+  selectKB(id) {
+    this.currentId = id; this.editingRuleId = null; this.facts.clear();
+    this.renderKBList(); this.renderRuleList(); this.renderRuleForm(); this.renderFacts();
+    document.getElementById('crumbKB').textContent = this.cur().name;
+  },
+  deleteKB(id) {
+    const kb = this.kbs.find(k=>k.id===id);
+    if(!confirm(`确定删除知识库「${kb.name}」？此操作不可撤销。`)) return;
+    this.kbs = this.kbs.filter(k=>k.id!==id);
+    if(this.currentId===id) this.currentId = this.kbs[0] ? this.kbs[0].id : null;
+    if(!this.currentId){ this.createDemoKB(false); this.currentId=this.kbs[0].id; }
+    this.save(); this.renderKBList(); this.selectKB(this.currentId);
+    this.toast('已删除','ok');
+  },
+  renderKBList() {
+    const el = document.getElementById('kbList');
+    el.innerHTML = this.kbs.map(k => `<div class="kb-item ${k.id===this.currentId?'active':''}" onclick="App.selectKB('${k.id}')">
+      <span class="icon">📚</span>
+      <div class="meta"><div class="nm">${this.esc(k.name)}</div><div class="sub">${k.rules.length} 条规则</div></div>
+      <span class="del" onclick="event.stopPropagation();App.deleteKB('${k.id}')" title="删除">✕</span>
+    </div>`).join('');
+    document.getElementById('kbCount').textContent = this.kbs.length;
+    document.getElementById('statRules').textContent = this.kbs.reduce((s,k)=>s+k.rules.length,0);
+    if(this.cur()) document.getElementById('crumbKB').textContent = this.cur().name;
+  },
+  esc(s){ return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); },
+
+  // 规则管理
+  addRule() {
+    const kb = this.cur(); if(!kb) return this.toast('请先创建知识库','err');
+    const r = {id:'R-'+String(kb.rules.length+1).padStart(2,'0'), name:'新规则',
+      cf:0.9, priority:0, desc:'', conditions:[{key:'',op:'==',value:'true',required:true,negate:false}],
+      actions:[{key:'结论',value:'',cf:1,type:'assert'}]};
+    kb.rules.push(r); this.editingRuleId = r.id; this.save();
+    this.renderRuleList(); this.renderRuleForm();
+    this.toast('规则已添加','ok');
+  },
+  deleteRule(rid) {
+    const kb = this.cur(); kb.rules = kb.rules.filter(r=>r.id!==rid);
+    if(this.editingRuleId===rid) this.editingRuleId=null;
+    this.save(); this.renderRuleList(); this.renderRuleForm();
+  },
+  renderRuleList() {
+    const q = (document.getElementById('ruleSearch')?.value||'').toLowerCase();
+    const kb = this.cur(); const el = document.getElementById('ruleItems');
+    if(!kb){ el.innerHTML=''; return; }
+    const rules = kb.rules.filter(r => !q || (r.id+' '+r.name+' '+r.desc).toLowerCase().includes(q));
+    el.innerHTML = rules.map(r => {
+      const conds = r.conditions.map(c=>`${c.key} ${c.op} ${c.value}`).join(' ∧ ');
+      const acts = r.actions.map(a=>a.key).join(', ');
+      return `<div class="rule-card ${r.id===this.editingRuleId?'active':''}" onclick="App.editRule('${r.id}')">
+        <div class="rc-top"><span class="rule-id">${this.esc(r.id)}</span><span class="rule-name">${this.esc(r.name)}</span><span class="cf-pill">CF ${Number(r.cf).toFixed(2)}</span></div>
+        <div class="rc-rule">IF ${this.esc(conds||'…')} → ${this.esc(acts||'…')}</div>
+        <div class="rc-desc">${this.esc(r.desc||'（无描述）')}</div>
+      </div>`;
+    }).join('') || '<div style="padding:20px;color:var(--muted);text-align:center;font-size:12px">暂无规则，点击新建</div>';
+  },
+  editRule(rid){ this.editingRuleId=rid; this.renderRuleList(); this.renderRuleForm(); },
+  renderRuleForm() {
+    const kb = this.cur(); const r = kb && kb.rules.find(x=>x.id===this.editingRuleId);
+    const el = document.getElementById('ruleForm');
+    if(!r){
+      el.innerHTML = `<div class="empty-state" style="padding-top:60px"><div class="big">⚙️</div><h2>选择或新建一条规则</h2><p>左侧选择规则编辑，或新建一条规则开始构建你的专家系统。</p><button class="btn primary" onclick="App.addRule()">➕ 新建规则</button></div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="form-section">
+        <div class="form-label"><span class="num">1</span> 规则基本信息</div>
+        <div class="field-row">
+          <input class="inp-id" id="f_id" value="${this.esc(r.id)}" placeholder="规则ID">
+          <input class="inp-name" id="f_name" value="${this.esc(r.name)}" placeholder="规则名称">
+        </div>
+        <div class="field-row">
+          <label style="color:var(--muted);font-size:12px">规则强度 CF <input class="inp-cf" id="f_cf" type="number" min="0" max="1" step="0.01" value="${r.cf}"></label>
+          <label style="color:var(--muted);font-size:12px">优先级 <input class="inp-pri" id="f_pri" type="number" value="${r.priority||0}"></label>
+        </div>
+        <textarea id="f_desc" placeholder="规则描述（可选）">${this.esc(r.desc||'')}</textarea>
+      </div>
+      <div class="form-section">
+        <div class="form-label"><span class="num">2</span> IF 前置条件（全部满足才触发）</div>
+        <div id="condList">${r.conditions.map((c,i)=>this.condHTML(c,i)).join('')}</div>
+        <button class="add-btn" onclick="App.addCond()">＋ 添加条件</button>
+      </div>
+      <div class="form-section">
+        <div class="form-label"><span class="num">3</span> THEN 结论 / 建议</div>
+        <div id="actList">${r.actions.map((a,i)=>this.actHTML(a,i)).join('')}</div>
+        <button class="add-btn" onclick="App.addAct()">＋ 添加结论</button>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" onclick="App.saveRule()">✓ 保存规则</button>
+        <button class="btn" onclick="App.deleteRule('${r.id}')">🗑 删除</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" onclick="App.testRule('${r.id}')">🧪 用此规则推理</button>
+      </div>`;
+  },
+  condHTML(c,i){
+    const ops=['==','!=','>','>=','<','<=','in','contains','match'];
+    return `<div class="cond-item">
+      <span class="kw">IF</span>
+      <input style="flex:1;min-width:110px" class="c-key" value="${this.esc(c.key)}" placeholder="事实键">
+      <select class="c-op">${ops.map(o=>`<option ${c.op===o?'selected':''}>${o}</option>`).join('')}</select>
+      <input style="width:120px" class="c-val" value="${this.esc(c.value)}" placeholder="值">
+      <label style="font-size:11px;color:var(--muted)"><input type="checkbox" class="c-req" ${c.required!==false?'checked':''}> 必需</label>
+      <button class="mini-btn" onclick="this.parentElement.remove()">✕</button>
+    </div>`;
+  },
+  actHTML(a,i){
+    return `<div class="act-item">
+      <span class="kw">THEN</span>
+      <input style="flex:1;min-width:100px" class="a-key" value="${this.esc(a.key)}" placeholder="结论键（如：结论/建议）">
+      <input style="width:150px" class="a-val" value="${this.esc(a.value)}" placeholder="结论内容">
+      <select class="a-type"><option value="assert" ${a.type==='assert'?'selected':''}>断言</option><option value="recommend" ${a.type==='recommend'?'selected':''}>建议</option></select>
+      <button class="mini-btn" onclick="this.parentElement.remove()">✕</button>
+    </div>`;
+  },
+  addCond(){ document.getElementById('condList').insertAdjacentHTML('beforeend', this.condHTML({key:'',op:'==',value:'true',required:true})); },
+  addAct(){ document.getElementById('actList').insertAdjacentHTML('beforeend', this.actHTML({key:'结论',value:'',type:'assert'})); },
+  saveRule(){
+    const r = this.cur().rules.find(x=>x.id===this.editingRuleId); if(!r) return;
+    // 保留原 ID（不允许改 ID 造成引用丢失，除非唯一）
+    const newId = document.getElementById('f_id').value.trim()||r.id;
+    r.id = newId;
+    r.name = document.getElementById('f_name').value.trim()||'未命名规则';
+    r.cf = Math.max(0,Math.min(1,Number(document.getElementById('f_cf').value)||0.9));
+    r.priority = Number(document.getElementById('f_pri').value)||0;
+    r.desc = document.getElementById('f_desc').value;
+    r.conditions = [...document.querySelectorAll('#condList .cond-item')].map(el=>({
+      key:el.querySelector('.c-key').value.trim(), op:el.querySelector('.c-op').value,
+      value:el.querySelector('.c-val').value.trim(), required:el.querySelector('.c-req').checked, negate:false
+    })).filter(c=>c.key);
+    r.actions = [...document.querySelectorAll('#actList .act-item')].map(el=>({
+      key:el.querySelector('.a-key').value.trim()||'结论', value:el.querySelector('.a-val').value.trim(),
+      cf:1, type:el.querySelector('.a-type').value
+    })).filter(a=>a.value);
+    this.save(); this.editingRuleId = r.id; this.renderRuleList(); this.renderRuleForm(); this.renderFacts();
+    this.toast('规则已保存','ok');
+  },
+  testRule(rid){ this.showView('sandbox'); this.toast('已切换到推理沙盒，勾选事实开始推理'); },
+
+  // 推理沙盒
+  renderFacts() {
+    const kb = this.cur(); const el = document.getElementById('factGroups');
+    if(!kb){ el.innerHTML=''; return; }
+    // 收集所有条件涉及的事实键和值
+    const map = new Map();
+    kb.rules.forEach(r=>r.conditions.forEach(c=>{
+      if(!c.key) return;
+      if(!map.has(c.key)) map.set(c.key,new Set());
+      map.get(c.key).add(String(c.value));
+    }));
+    if(!map.size){ el.innerHTML='<div style="padding:24px;color:var(--muted);text-align:center;font-size:12px">规则中还没有定义条件<br>添加规则条件后，这里会自动列出可勾选的事实</div>'; return; }
+    el.innerHTML = [...map.entries()].map(([key,vals])=>`
+      <div class="fact-group"><div class="fact-group-title">${this.esc(key)}</div>
+      ${[...vals].map(v=>`<label class="fact-row"><input type="checkbox" data-key="${this.esc(key)}" data-val="${this.esc(v)}" ${this.facts.has(key+'|'+v)?'checked':''} onchange="App.toggleFact(this)"><span>${this.esc(v)}</span></label>`).join('')}
+      </div>`).join('');
+    this.updateFactCount();
+  },
+  toggleFact(el){
+    const k = el.dataset.key+'|'+el.dataset.val;
+    if(el.checked) this.facts.add(k); else this.facts.delete(k);
+    this.updateFactCount();
+  },
+  updateFactCount(){ document.getElementById('factCount').textContent = `已选 ${this.facts.size} 项`; },
+  clearFacts(){ this.facts.clear(); this.renderFacts(); document.getElementById('resultArea').innerHTML=`<div class="empty-state"><div class="big">🧪</div><h2>推理沙盒就绪</h2><p>勾选事实后开始推理。</p></div>`; },
+  runInference() {
+    const kb = this.cur(); if(!kb || !kb.rules.length) return this.toast('知识库中没有规则','err');
+    if(!this.facts.size) return this.toast('请至少勾选一个事实','err');
+    // 构建 EE 知识库
+    const ekb = new EE.KnowledgeBase(kb.name, kb.desc);
+    kb.rules.forEach(r=>{
+      const conds = r.conditions.filter(c=>c.key).map(c=>EE.cond(c.key,c.op,this.parseVal(c.value),{required:c.required!==false,negate:!!c.negate}));
+      const acts = r.actions.filter(a=>a.value).map(a=>EE.act(a.key,this.parseVal(a.value),1,a.type||'assert'));
+      if(conds.length&&acts.length) ekb.add(EE.rule(r.id,r.name,conds,acts,{cf:r.cf,priority:r.priority||0,desc:r.desc}));
+    });
+    const strategy = document.getElementById('strategySel').value;
+    const eng = new EE.InferenceEngine(ekb,{strategy});
+    const facts = [...this.facts].map(s=>{ const i=s.indexOf('|'); return new EE.Fact(s.slice(0,i),this.parseVal(s.slice(i+1)),1.0); });
+    const wm = eng.forward(facts);
+    this.lastWM = wm; this.lastEngine = eng;
+    this.renderResults(wm, eng);
+    this.toast(`推理完成：触发 ${eng.explanation.steps.filter(s=>s.kind==='fire').length} 条规则`,'ok');
+  },
+  parseVal(v){
+    if(v==='true') return true; if(v==='false') return false;
+    if(/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+    return v;
+  },
+  renderResults(wm, eng) {
+    const results = eng.results(wm);
+    const advice = eng.advice(wm);
+    const trace = eng.explanation.steps;
+    const conclusions = Object.entries(results).filter(([k])=>!k.includes('#'));
+    const kindName = {start:'开始',fire:'触发',assert:'写入',merge:'合并',override:'覆盖',stop:'停止',goal:'目标',backward:'反推',conclusion:'结论'};
+    const kindClass = {start:'k-start',fire:'k-fire',assert:'k-assert',merge:'k-merge',override:'k-override',stop:'k-stop',goal:'k-goal',backward:'k-fire',conclusion:'k-goal'};
+    let html = '';
+    if(conclusions.length){
+      html += `<div class="result-card"><h3>🎯 推理结论</h3>${conclusions.map(([k,v])=>`
+        <div class="conclusion-row"><span class="cname">${this.esc(k)}：${this.esc(typeof v.value==='object'?JSON.stringify(v.value):v.value)}</span>
+        <div class="conf-bar"><i style="width:${Math.round(v.cf*100)}%"></i></div><span class="conf-num">${(v.cf*100).toFixed(0)}%</span></div>`).join('')}</div>`;
+    }
+    if(advice.length){
+      html += `<div class="result-card"><h3>💡 建议</h3>${advice.map(a=>`<div class="advice-item"><span class="bullet">▸</span><span>${this.esc(a.text)} <span style="color:var(--muted)">（置信度 ${(a.cf*100).toFixed(0)}%）</span></span></div>`).join('')}</div>`;
+    }
+    html += `<div class="result-card"><h3>🔍 推理轨迹 <span style="font-size:11px;font-weight:400;color:var(--muted)">共 ${trace.length} 步 · 每一步都可追溯</span></h3>
+      ${trace.map(s=>`<div class="trace-step"><span class="st-num">${s.step}</span><span class="st-kind ${kindClass[s.kind]||'k-stop'}">${kindName[s.kind]||s.kind}</span><span class="st-msg">${this.esc(s.message)}</span></div>`).join('')}</div>`;
+    document.getElementById('resultArea').innerHTML = html || '<div class="empty-state"><p>没有得出结论，试试调整事实或规则。</p></div>';
+  },
+
+  // JSON
+  showView(v){
+    document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));
+    document.querySelectorAll('.tab,.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
+    if(v==='sandbox'){ this.renderFacts(); }
+    if(v==='json'){ this.syncJsonFromKB(); }
+    if(v==='rules'){ this.renderRuleList(); }
+  },
+  syncJsonFromKB(){
+    const kb=this.cur(); if(!kb) return;
+    const ekb=new EE.KnowledgeBase(kb.name,kb.desc);
+    kb.rules.forEach(r=>{
+      const conds=r.conditions.filter(c=>c.key).map(c=>EE.cond(c.key,c.op,this.parseVal(c.value),{required:c.required!==false}));
+      const acts=r.actions.filter(a=>a.value).map(a=>EE.act(a.key,this.parseVal(a.value),1,a.type||'assert'));
+      if(conds.length&&acts.length) ekb.add(EE.rule(r.id,r.name,conds,acts,{cf:r.cf,priority:r.priority||0,desc:r.desc}));
+    });
+    document.getElementById('jsonArea').value=ekb.toJSON();
+  },
+  importJson(){
+    try{
+      const d=JSON.parse(document.getElementById('jsonArea').value);
+      const kb={id:this.uid(),name:d.name||'导入的知识库',desc:d.description||'',rules:(d.rules||[]).map(r=>({
+        id:r.id,name:r.name,cf:r.cf,priority:r.priority,desc:r.description||'',
+        conditions:(r.conditions||[]).map(c=>({key:c.key,op:c.op,value:String(c.value),required:c.required!==false,negate:!!c.negate})),
+        actions:(r.actions||[]).map(a=>({key:a.key,value:String(a.value),cf:a.cf||1,type:a.type||'assert'}))
+      }))};
+      this.kbs.push(kb); this.currentId=kb.id; this.save(); this.renderKBList(); this.selectKB(kb.id);
+      this.toast(`已导入「${kb.name}」，${kb.rules.length} 条规则`,'ok');
+    }catch(e){ this.toast('JSON 解析失败：'+e.message,'err'); }
+  },
+  copyJson(){
+    const ta=document.getElementById('jsonArea'); ta.select();
+    navigator.clipboard?.writeText(ta.value).then(()=>this.toast('已复制','ok')).catch(()=>document.execCommand('copy'));
+  },
+  exportKB(){
+    const kb=this.cur(); if(!kb) return;
+    const ekb=new EE.KnowledgeBase(kb.name,kb.desc);
+    kb.rules.forEach(r=>{
+      const conds=r.conditions.filter(c=>c.key).map(c=>EE.cond(c.key,c.op,this.parseVal(c.value),{required:c.required!==false}));
+      const acts=r.actions.filter(a=>a.value).map(a=>EE.act(a.key,this.parseVal(a.value),1,a.type||'assert'));
+      if(conds.length&&acts.length) ekb.add(EE.rule(r.id,r.name,conds,acts,{cf:r.cf,priority:r.priority||0,desc:r.desc}));
+    });
+    const blob=new Blob([ekb.toJSON()],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=kb.name.replace(/[^\w\u4e00-\u9fa5]/g,'_')+'.kb.json'; a.click();
+    this.toast('知识库已导出','ok');
+  },
+
+  // 示例知识库
+  loadDemo(){
+    const exists=this.kbs.find(k=>k.name.includes('示例'));
+    if(exists){ this.selectKB(exists.id); this.showView('sandbox'); this.toast('已切换到示例知识库'); return; }
+    this.createDemoKB(true);
+  },
+  createDemoKB(switchTo){
+    const kb={id:this.uid(),name:'示例：电脑故障诊断',desc:'根据症状推理电脑故障原因（示例知识库）',rules:[
+      {id:'BOOT-01',name:'完全不通电',cf:0.95,priority:10,desc:'电源灯灭、风扇不转但插座有电',
+       conditions:[{key:'电源指示灯',op:'==',value:'灭',required:true},{key:'风扇转动',op:'==',value:'否',required:true},{key:'插座有电',op:'==',value:'是',required:true}],
+       actions:[{key:'结论',value:'电源供应器故障',type:'assert'},{key:'建议',value:'检查电源线，用万用表测试 PSU 输出，必要时更换电源',type:'recommend'}]},
+      {id:'NET-01',name:'DNS 故障',cf:0.9,priority:8,desc:'网络已连接，能 ping 通 IP 但打不开网页',
+       conditions:[{key:'网络连接',op:'==',value:'已连接',required:true},{key:'能ping通IP',op:'==',value:'是',required:true},{key:'能打开网页',op:'==',value:'否',required:true}],
+       actions:[{key:'结论',value:'DNS 解析故障',type:'assert'},{key:'建议',value:'修改 DNS 为 8.8.8.8 或 114.114.114.114',type:'recommend'}]},
+      {id:'PERF-01',name:'CPU 过热',cf:0.88,priority:7,desc:'电脑卡顿且温度过高',
+       conditions:[{key:'电脑卡顿',op:'==',value:'是',required:true},{key:'温度过高',op:'==',value:'是',required:true}],
+       actions:[{key:'结论',value:'CPU 过热降频',type:'assert'},{key:'建议',value:'清理散热器灰尘，更换硅脂，检查风扇',type:'recommend'}]},
+      {id:'DISK-01',name:'硬盘故障预警',cf:0.85,priority:6,desc:'异响且系统蓝屏',
+       conditions:[{key:'硬盘异响',op:'==',value:'是',required:true},{key:'蓝屏',op:'==',value:'是',required:true}],
+       actions:[{key:'结论',value:'硬盘可能损坏',type:'assert'},{key:'建议',value:'立即备份数据，用 SMART 工具检测硬盘健康度',type:'recommend'}]}
+    ]};
+    this.kbs.push(kb);
+    if(switchTo){ this.currentId=kb.id; this.save(); this.renderKBList(); this.selectKB(kb.id); this.showView('sandbox'); }
+    else { this.save(); }
+  },
+
+  // 彩蛋
+  installEggs(){
+    const seq=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+    let idx=0;
+    document.addEventListener('keydown',e=>{
+      const k=e.key.length===1?e.key.toLowerCase():e.key;
+      if(k===seq[idx].toLowerCase()){ idx++; if(idx===seq.length){ idx=0; this.unlockDev(); } }
+      else idx = (k===seq[0].toLowerCase())?1:0;
+      if(e.ctrlKey&&e.shiftKey&&(e.key==='T'||e.key==='t')){ e.preventDefault(); document.body.classList.toggle('cyber'); this.toast('赛博主题已切换'); }
+    });
+    document.getElementById('modalMask').addEventListener('click',e=>{ if(e.target.id==='modalMask') this.closeModal(); });
+  },
+  unlockDev(){
+    document.getElementById('devPanel').classList.add('show');
+    this.toast('🔓 开发者模式已解锁！','ok');
+    console.log('%c🥚 EASTER EGG UNLOCKED — SOLCAT-ES-2K26','color:#a371f7;font-size:14px;font-weight:bold');
+  }
+};
+// 赛博主题样式
+const cyberStyle=document.createElement('style');
+cyberStyle.textContent='body.cyber{--bg:#0a0a0f;--accent:#ff00aa;--accent2:#00ffcc;--text:#e0f0ff}body.cyber .logo{background:linear-gradient(90deg,#ff00aa,#00ffcc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}';
+document.head.appendChild(cyberStyle);
+
+window.addEventListener('DOMContentLoaded',()=>App.init());
+</script>
+</body>
+</html>

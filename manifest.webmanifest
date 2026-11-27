@@ -1,0 +1,12 @@
+{
+  "name": "Expert Studio — 专家系统可视化工作台",
+  "short_name": "Expert Studio",
+  "description": "可视化创建、编辑、运行专家系统的 IDE：规则编辑器 + 推理沙盒 + 知识库管理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#58a6ff",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
