@@ -17,7 +17,10 @@ Expert Studio CLI — 命令行专家系统工作台
 """
 import sys, os, json, argparse
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "expert-system", "engine"))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _p in (os.path.join(_HERE, "..", "expert-system", "engine"), _HERE):
+    if os.path.isdir(_p) and _p not in sys.path:
+        sys.path.insert(0, _p)
 from core import (KnowledgeBase, Rule, Condition, Action, Operator, Fact,
                   InferenceEngine, ConflictStrategy)
 

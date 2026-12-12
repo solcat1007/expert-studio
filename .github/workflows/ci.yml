@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check JS engine syntax
+        run: node --check engine.js
+
+      - name: Smoke test studio_cli.py commands
+        run: |
+          python studio_cli.py demo -o /tmp/demo.kb.json
+          python studio_cli.py validate /tmp/demo.kb.json
+          python studio_cli.py stats /tmp/demo.kb.json
+          python studio_cli.py graph /tmp/demo.kb.json
+          python studio_cli.py run /tmp/demo.kb.json 电源指示灯=灭 风扇转动=否 插座有电=是
+          python studio_cli.py explain /tmp/demo.kb.json 网络连接=已连接 能ping通IP=是 能打开网页=否

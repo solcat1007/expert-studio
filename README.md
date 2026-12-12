@@ -3,7 +3,7 @@
 > 把专家系统用到极致 —— 一个可视化创建、编辑、运行、调试专家系统的完整 IDE。
 > 所有推理由内置 **ExpertEngine v2.1** 内核驱动：正向链推理、反向链推理、MYCIN 置信度、冲突消解、解释追踪。
 
-![version](https://img.shields.io/badge/version-2.1-blue) ![engine](https://img.shields.io/badge/engine-ExpertEngine%20v2.1-purple) ![license](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/solcat1007/expert-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/solcat1007/expert-studio/actions/workflows/ci.yml) ![version](https://img.shields.io/badge/version-2.1-blue) ![engine](https://img.shields.io/badge/engine-ExpertEngine%20v2.1-purple) ![license](https://img.shields.io/badge/license-MIT-green)
 
 ## ✨ 这是什么
 
@@ -56,6 +56,7 @@ python3 studio_cli.py graph demo.kb.json
 |------|------|
 | `index.html` | 主界面（规则编辑器 + 推理沙盒 + JSON + 帮助） |
 | `engine.js` | ExpertEngine v2.1 浏览器推理内核（正向链/CF/解释） |
+| `core.py` | SOLCAT Python 推理内核（供 `studio_cli.py` 独立运行） |
 | `studio_cli.py` | Python 命令行工作台（demo/run/explain/validate/graph/stats） |
 | `manifest.webmanifest` / `icon.svg` | PWA 配置 |
 | `sw.js` | Service Worker 离线缓存 |

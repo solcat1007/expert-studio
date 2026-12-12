@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*$py.class
+demo.kb.json
+.DS_Store
+Thumbs.db
